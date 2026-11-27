@@ -1,0 +1,9 @@
+{
+  "projects": [
+    { "name": "demo-app", "path": "/path/to/shared/demo-app" }
+  ],
+  "auto_mirror": true,
+  "auto_heal": true,
+  "use_sudo": true,
+  "watch_interval_sec": 300
+}
