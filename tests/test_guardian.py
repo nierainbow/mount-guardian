@@ -121,6 +121,21 @@ def main():
     check("second mirror round survives read-only objects", r.get("synced") is True)
     os.chmod(obj, 0o644)
 
+    # --- failed atomic switch restores the last known-good mirror -------------
+    original_rename = mg.os.rename
+    mirror_b = mg.mirror_path(cfg, proj_b)
+    def fail_new_switch(src, dst):
+        if str(src).endswith(".tmp") and str(dst) == str(mirror_b):
+            raise OSError("simulated switch failure")
+        return original_rename(src, dst)
+    mg.os.rename = fail_new_switch
+    try:
+        r = mg.mirror_sync_project(cfg, proj_b, live_table(b))
+    finally:
+        mg.os.rename = original_rename
+    check("failed mirror switch reports failure", r.get("synced") is False)
+    check("failed mirror switch keeps old mirror", mirror_b.is_dir() and not mirror_b.with_name(mirror_b.name + ".old").exists())
+
     # --- .git as a file (worktree) is refused, not crashed -------------------
     c = base / "gamma" / "wt"
     subprocess.run(["git", "-C", str(b), "worktree", "add", "-q", str(c)], check=True)
