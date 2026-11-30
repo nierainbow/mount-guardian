@@ -2,8 +2,9 @@
   "projects": [
     { "name": "demo-app", "path": "/path/to/shared/demo-app" }
   ],
+  "catalog_cmd": "/optional/path/to/catalog-tool",
   "auto_mirror": true,
-  "auto_heal": true,
+  "auto_heal": false,
   "use_sudo": true,
   "watch_interval_sec": 300
 }

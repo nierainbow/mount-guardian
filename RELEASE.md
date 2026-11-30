@@ -5,7 +5,7 @@
 ## 日常开发
 
 ```bash
-make test      # 端到端测试（临时目录，13 项检查）
+make test      # 端到端测试（临时目录，26 项检查）
 make install   # 部署到本机 ~/.claude-cage/plugins/mount-guardian/ 并在工作台重载
 ```
 
