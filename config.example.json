@@ -3,6 +3,7 @@
     { "name": "demo-app", "path": "/path/to/shared/demo-app" }
   ],
   "catalog_cmd": "/optional/path/to/catalog-tool",
+  "restore_dir": "~/.local/share/mount-guardian/restored",
   "auto_mirror": true,
   "auto_heal": false,
   "use_sudo": true,

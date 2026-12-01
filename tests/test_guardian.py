@@ -41,6 +41,7 @@ def make_cfg(base: Path, projects: list) -> dict:
     return {
         "authorized_projects": projects,
         "mirror_dir": base / "mirrors",
+        "restore_dir": base / "restored",
         "state_file": base / "status.json",
         "catalog_cmd": None,
         "auto_mirror": True,
@@ -83,7 +84,7 @@ def main():
     os.rename(b / ".git", b / ".git.moved")
     r = mg.heal_project(cfg, proj_b, down)
     check("heal refuses mismatched mirror source",
-          r.get("healed") is False and "different folder" in r.get("reason", ""))
+          r.get("healed") is False and "does not match" in r.get("reason", ""))
     os.rename(b / ".git.moved", b / ".git")
     meta["source"] = mg.normalized(str(b))
     meta_file.write_text(json.dumps(meta), encoding="utf-8")
@@ -95,17 +96,19 @@ def main():
     check("heal while down -> healed", r.get("healed") is True)
     check("heal reports source and target",
           r.get("source", "").endswith(".git") and r.get("target", "").endswith(".git"))
-    kept = sorted(a.glob(".git.mg-kept-*"))
-    check("original .git kept aside",
-          len(kept) == 1 and (kept[0] / "stale-marker").exists() and (kept[0] / "HEAD.moved").exists())
+    kept = sorted(mg.restore_dir(cfg, proj_a).glob("original-*.git"))
+    check("original .git kept outside folder",
+          len(kept) == 1 and (kept[0] / "stale-marker").exists() and (kept[0] / "HEAD.moved").exists()
+          and not any(a.glob(".git.mg-kept-*")))
     check("restored .git replaces stale one", not (a / ".git" / "stale-marker").exists())
     check("restore marker written", (a / ".git" / mg.MARKER).is_file())
     ok, _ = mg.git_ok(str(a))
     check("git resolves after heal", ok)
+    check("release refuses while shared", mg.release_project(cfg, proj_a, live_table(a)).get("released") is False)
 
     # --- release undoes a restore --------------------------------------------
     r = mg.release_project(cfg, proj_a, down)
-    check("release moves restored copy aside", r.get("released") is True)
+    check("release moves restored copy outside folder", r.get("released") is True and str(mg.restore_dir(cfg, proj_a)) in r.get("moved_to", ""))
     check("no .git left after release", not (a / ".git").exists())
     check("release refuses when there is no marker",
           mg.release_project(cfg, proj_b, down).get("released") is False)
@@ -179,8 +182,8 @@ def main():
           st["catalog"].get("configured") is False and st["catalog"].get("ok") is None)
 
     # --- status machine --------------------------------------------------------
-    restored_copy = sorted(a.glob(".git.mg-released-*"))[0]
-    os.rename(restored_copy, a / ".git")
+    r = mg.heal_project(cfg, proj_a, down)
+    check("heal again after release", r.get("healed") is True)
     mg.mount_table = lambda: down
     st = mg.collect_status(cfg)
     check("status degraded when down+git ok", st["overall"] == "degraded")
